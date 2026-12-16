@@ -23,6 +23,7 @@ Required: business, home_city, state. Second/third cities are optional.
 """
 
 import argparse
+import functools
 import datetime
 import json
 import os
@@ -585,6 +586,8 @@ def check_seo_per_bucket(business, website, buckets, own_cids=(), state="", list
             biz_domain = ""
 
     serp_script = SCRIPT_DIR / "google_serp_rank.py"
+    # Where their listing's website leads, opened once a scan and only when a miss would print (measured.follow_miss).
+    leads = functools.lru_cache(maxsize=None)(lambda: measured.leads_to(website))
 
     def run_one(bucket, latlng=None):
         label, query, geo_city = bucket
@@ -652,6 +655,7 @@ def check_seo_per_bucket(business, website, buckets, own_cids=(), state="", list
         # prints their name written properly (scripts/organic_names.py, Welton
         # 2026-10-20: "Mapquest", "Clarkcountynv" and "Lapaloma" on the La Paloma
         # sheet). The old directory filter stays as an extra skip only.
+        measured.follow_miss(match, raw_results, website, leads)
         top_3 = organic_names.top_names(
             raw_results, website, business,
             skip=lambda r: not is_real_funeral_home_result(r), town=geo_city, listings=listings)
